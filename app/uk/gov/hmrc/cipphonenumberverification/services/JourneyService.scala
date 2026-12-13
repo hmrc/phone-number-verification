@@ -16,8 +16,7 @@
 
 package uk.gov.hmrc.cipphonenumberverification.services
 
-import uk.gov.hmrc.cipphonenumberverification.models.Audit.AuditType
-import uk.gov.hmrc.cipphonenumberverification.models.journey.JourneyConfig
+import uk.gov.hmrc.cipphonenumberverification.models.journey.{InitJourneyResponse, JourneyConfig}
 import uk.gov.hmrc.cipphonenumberverification.repositories.JourneyRepository
 import uk.gov.hmrc.cipphonenumberverification.repositories.models.JourneyMongoDocument
 import uk.gov.hmrc.http.HeaderCarrier
@@ -27,27 +26,29 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class JourneyService @Inject()(
-                                journeyRepository: JourneyRepository,
-                                auditService: AuditService
-                              )
-                              (implicit ec: ExecutionContext):
+class JourneyService @Inject() (
+  journeyRepository: JourneyRepository,
+  auditService: AuditService
+)(implicit ec: ExecutionContext
+):
 
   private[services] def generateJourneyId: String = UUID.randomUUID().toString
 
-  def initJourney(journeyUserAgent: String, journeyConfig: JourneyConfig)(implicit hc: HeaderCarrier): Future[String] = {
+  def initJourney(journeyUserAgent: String, journeyConfig: JourneyConfig)(implicit hc: HeaderCarrier): Future[InitJourneyResponse] = {
     val journeyId = generateJourneyId
 
     journeyRepository.set(journeyId, journeyUserAgent, journeyConfig).map { _ =>
       auditService.auditJourneyInitialised(journeyId, journeyUserAgent, journeyConfig)
 
-      if (journeyConfig.phoneNumberToVerify.isEmpty)
-        s"/phone-number-verification/journey/$journeyId/enter-phone-number"
-      else
-        s"/phone-number-verification/journey/$journeyId/enter-pass-code"
+      val startUrl =
+        if (journeyConfig.phoneNumberToVerify.isEmpty)
+          s"/phone-number-verification/journey/$journeyId/enter-phone-number"
+        else
+          s"/phone-number-verification/journey/$journeyId/enter-pass-code"
+
+      InitJourneyResponse(journeyId = journeyId, startUrl = startUrl)
     }
   }
 
-    def getJourneyDetails(journeyId: String): Future[Option[JourneyMongoDocument]] = {
-        journeyRepository.get(journeyId)
-    }
+  def getJourneyDetails(journeyId: String): Future[Option[JourneyMongoDocument]] =
+    journeyRepository.get(journeyId)

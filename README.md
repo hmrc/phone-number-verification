@@ -10,7 +10,7 @@ The service supports two main styles of integration:
 - A journey-based flow for browser-driven frontends, where a frontend starts a verification journey, receives the next step URL, and then continues the user through a phone number entry or passcode entry screen.
 - Direct API endpoints for sending an SMS code to a phone number and verifying the code entered by the user.
 
-In the journey-based flow, a consuming frontend calls `/journey/init` with the journey configuration and receives a redirect URL for the next step in the flow. This service stores the configuration and returns the next page to continue the user journey,
+In the journey-based flow, a consuming frontend calls `/journey/init` with the journey configuration and receives a response body containing the `journeyId` and next-step URL. This service stores the configuration and returns the next page to continue the user journey,
 such as entering a phone number or entering the verification code.
 
 - `POST /journey/init` to start a new phone number frontend verification journey
@@ -43,9 +43,9 @@ sequenceDiagram
         Mongo-->>API: Stored
         API->>Audit: Audit journey initialised
         alt phoneNumberToVerify missing
-            API-->>Consumer: 201 Created<br/>Location: /phone-number-verification/journey/{id}/enter-phone-number
+            API-->>Consumer: 201 Created<br/>{"journeyId":"{id}","startUrl":"/phone-number-verification/journey/{id}/enter-phone-number"}
         else phoneNumberToVerify present
-            API-->>Consumer: 201 Created<br/>Location: /phone-number-verification/journey/{id}/enter-pass-code
+            API-->>Consumer: 201 Created<br/>{"journeyId":"{id}","startUrl":"/phone-number-verification/journey/{id}/enter-pass-code"}
         end
         Consumer-->>Browser: Redirect browser to returned URL
         Browser->>Frontend: Open relevant journey page
@@ -111,14 +111,17 @@ Example request:
       "phoneNumberToVerify": "+447700900123"
     }
 
-The service validates the request, creates a new `journeyId`, stores the configuration in Mongo and responds with the next URL the consumer should redirect to.
+The service validates the request, creates a new `journeyId`, stores the configuration in Mongo and responds with both the `journeyId` and the next URL the consumer should redirect to.
 
 Example response:
 
     201 Created
-    Location: /phone-number-verification/journey/2e0d3db2-9f17-4f34-8d76-8e25a0f4a2c7/enter-pass-code
+    {
+      "journeyId": "2e0d3db2-9f17-4f34-8d76-8e25a0f4a2c7",
+      "startUrl": "/phone-number-verification/journey/2e0d3db2-9f17-4f34-8d76-8e25a0f4a2c7/enter-pass-code"
+    }
 
-The service responds with a `201 Created` status and a `Location` header containing the next journey URL. The frontend should redirect the user to that URL.
+The service responds with a `201 Created` status and a JSON response body containing the next journey URL in `startUrl`. The frontend should redirect the user to that URL.
 
 This controls the next page in the journey:
 
