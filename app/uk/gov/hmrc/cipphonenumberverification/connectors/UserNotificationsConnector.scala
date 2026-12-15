@@ -17,6 +17,7 @@
 package uk.gov.hmrc.cipphonenumberverification.connectors
 
 import play.api.http.HeaderNames
+import play.api.i18n.{Lang, MessagesApi}
 import play.api.libs.json.Json
 import play.api.libs.ws.writeableOf_JsValue
 import uk.gov.hmrc.cipphonenumberverification.config.AppConfig
@@ -29,7 +30,7 @@ import javax.inject.{Inject, Singleton}
 import scala.concurrent.{ExecutionContext, Future}
 
 @Singleton
-class UserNotificationsConnector @Inject() (httpClient: HttpClientV2, config: AppConfig)(implicit ec: ExecutionContext) {
+class UserNotificationsConnector @Inject() (httpClient: HttpClientV2, config: AppConfig, messagesApi: MessagesApi)(implicit ec: ExecutionContext) {
 
   import VerificationCodeNotificationRequest.Implicits.*
 
@@ -37,7 +38,8 @@ class UserNotificationsConnector @Inject() (httpClient: HttpClientV2, config: Ap
     phoneNumberVerificationCodeData: PhoneNumberVerificationCodeData
   )(implicit hc: HeaderCarrier): Future[Either[UpstreamErrorResponse, HttpResponse]] = {
 
-    val message                             = s"Your phone verification code is: ${phoneNumberVerificationCodeData.verificationCode}"
+    val messageLanguage                     = if phoneNumberVerificationCodeData.isWelsh then Lang("cy") else Lang("en")
+    val message                             = messagesApi("sms.verification.message", phoneNumberVerificationCodeData.verificationCode)(messageLanguage)
     val verificationCodeNotificationRequest = VerificationCodeNotificationRequest(phoneNumberVerificationCodeData.phoneNumber, message)
 
     httpClient

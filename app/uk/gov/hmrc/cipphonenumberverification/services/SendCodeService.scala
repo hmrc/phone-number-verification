@@ -60,7 +60,7 @@ class LiveSendCodeService @Inject() (verificationCodeGenerator: VerificationCode
   override def sendCode(phoneNumber: PhoneNumber)(implicit req: Request[JsValue], hc: HeaderCarrier): Future[Result] =
     validateService.validate(phoneNumber.phoneNumber) match {
       case Right(validatedPhoneNumber) =>
-        processPhoneNumber(validatedPhoneNumber)
+        processPhoneNumber(validatedPhoneNumber, phoneNumber.isWelsh)
       case Left(error) =>
         metricsService.recordVerificationStatus(error)
         logger.error(error.message.toString)
@@ -82,10 +82,13 @@ class LiveSendCodeService @Inject() (verificationCodeGenerator: VerificationCode
         Future.successful(BadRequest(Json.toJson(VerificationStatus(StatusCode.VALIDATION_ERROR, StatusMessage.INVALID_TELEPHONE_NUMBER_OR_VERIFICATION_CODE))))
     }
 
-  private def processPhoneNumber(validatedPhoneNumber: ValidatedPhoneNumber)(implicit req: Request[JsValue], hc: HeaderCarrier): Future[Result] =
+  private def processPhoneNumber(validatedPhoneNumber: ValidatedPhoneNumber, isWelsh: Boolean)(implicit
+    req: Request[JsValue],
+    hc: HeaderCarrier
+  ): Future[Result] =
     if (validatedPhoneNumber.isMobile) {
       val verificationCode = verificationCodeGenerator.generate()
-      val dataToSave       = new PhoneNumberVerificationCodeData(validatedPhoneNumber.phoneNumber, verificationCode)
+      val dataToSave       = new PhoneNumberVerificationCodeData(validatedPhoneNumber.phoneNumber, verificationCode, isWelsh = isWelsh)
       auditService.sendExplicitAuditEvent(PhoneNumberVerificationRequest, VerificationRequestAuditEvent(dataToSave.phoneNumber, verificationCode))
 
       verificationCodeService.persistVerificationCode(dataToSave) transformWith {

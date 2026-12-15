@@ -1,0 +1,28 @@
+meta {
+  name: send-code
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/phone-number-verification/send-code
+  body: json
+  auth: none
+}
+
+headers {
+  Accept: application/json
+  User-Agent: test-only
+}
+
+body:json {
+  {
+    "phoneNumber": "07890349087",
+    "isWelsh": true
+  }
+}
+
+vars:pre-request {
+  baseUrl: http://localhost:6083
+  journeyId: 3be049de-1812-4217-844c-90eef04017c7
+}
