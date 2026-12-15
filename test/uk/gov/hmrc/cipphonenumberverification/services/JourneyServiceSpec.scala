@@ -18,7 +18,7 @@ package uk.gov.hmrc.cipphonenumberverification.services
 
 import org.scalatest.matchers.should.Matchers.{shouldBe, shouldNot}
 import uk.gov.hmrc.cipphonenumberverification.connectors.MockJourneyRepository
-import uk.gov.hmrc.cipphonenumberverification.models.Audit.AuditType
+import uk.gov.hmrc.cipphonenumberverification.models.journey.InitJourneyResponse
 import uk.gov.hmrc.cipphonenumberverification.repositories.models.JourneyMongoDocument
 import uk.gov.hmrc.cipphonenumberverification.{BaseSpec, TestData}
 import uk.gov.hmrc.http.HeaderCarrier
@@ -26,11 +26,7 @@ import uk.gov.hmrc.http.HeaderCarrier
 import java.util.UUID
 import scala.concurrent.Future
 
-class JourneyServiceSpec
-  extends BaseSpec
-    with MockJourneyRepository
-    with MockAuditService
-    with TestData:
+class JourneyServiceSpec extends BaseSpec with MockJourneyRepository with MockAuditService with TestData:
 
   trait SetUp {
     implicit val hc: HeaderCarrier = HeaderCarrier()
@@ -40,7 +36,7 @@ class JourneyServiceSpec
     }
   }
 
-  "generateJourneyId" should :
+  "generateJourneyId" should:
 
     "return a valid UUID string" in:
       val service = new JourneyService(mockJourneyRepository, mockAuditService)
@@ -52,22 +48,22 @@ class JourneyServiceSpec
     "generate a different journey ID for each call" in:
       val service = new JourneyService(mockJourneyRepository, mockAuditService)
 
-      val firstResult: String = service.generateJourneyId
+      val firstResult: String  = service.generateJourneyId
       val secondResult: String = service.generateJourneyId
 
       firstResult shouldNot be(secondResult)
 
-  "initJourney" should :
+  "initJourney" should:
 
     "fail when persisting the journey fails" in new SetUp:
       MockJourneyRepository
         .set(testJourneyId, testUserAgent, testJourneyConfigWithNoPhoneNumber)
         .returns(Future.failed(new RuntimeException("database failure")))
 
-      val result: Future[String] = service.initJourney(testUserAgent, testJourneyConfigWithNoPhoneNumber)
+      val result: Future[InitJourneyResponse] = service.initJourney(testUserAgent, testJourneyConfigWithNoPhoneNumber)
 
       val exception: Throwable = result.failed.futureValue
-      exception shouldBe a[RuntimeException]
+      exception            shouldBe a[RuntimeException]
       exception.getMessage shouldBe "database failure"
 
     "audit and return the correct redirect URL when phoneNumberToVerify is empty" in new SetUp:
@@ -78,9 +74,12 @@ class JourneyServiceSpec
 
       MockAuditService.auditJourneyInitialised(testJourneyId, testUserAgent, testJourneyConfigWithNoPhoneNumber)
 
-      val result: String = service.initJourney(testUserAgent, testJourneyConfigWithNoPhoneNumber).futureValue
+      val result: InitJourneyResponse = service.initJourney(testUserAgent, testJourneyConfigWithNoPhoneNumber).futureValue
 
-      result shouldBe s"/phone-number-verification/journey/$testJourneyId/enter-phone-number"
+      result shouldBe InitJourneyResponse(
+        journeyId = testJourneyId,
+        startUrl = s"/phone-number-verification/journey/$testJourneyId/enter-phone-number"
+      )
 
     "audit and return the correct redirect URL when phoneNumberToVerify is not empty" in new SetUp:
       MockJourneyRepository
@@ -89,11 +88,14 @@ class JourneyServiceSpec
 
       MockAuditService.auditJourneyInitialised(testJourneyId, testUserAgent, testJourneyConfigWithPhoneNumber)
 
-      val result: String = service.initJourney(testUserAgent, testJourneyConfigWithPhoneNumber).futureValue
+      val result: InitJourneyResponse = service.initJourney(testUserAgent, testJourneyConfigWithPhoneNumber).futureValue
 
-      result shouldBe s"/phone-number-verification/journey/$testJourneyId/enter-pass-code"
+      result shouldBe InitJourneyResponse(
+        journeyId = testJourneyId,
+        startUrl = s"/phone-number-verification/journey/$testJourneyId/enter-pass-code"
+      )
 
-    "getJourneyDetails" should :
+    "getJourneyDetails" should:
 
       "return the journey config when it exists" in new SetUp:
 

@@ -22,53 +22,52 @@ import play.api.libs.json.{JsValue, Json}
 import play.api.libs.ws.DefaultBodyWritables.writeableOf_String
 import play.api.libs.ws.WSResponse
 import uk.gov.hmrc.cipphonenumberverification.BaseISpec
+import uk.gov.hmrc.cipphonenumberverification.models.journey.InitJourneyResponse
 import uk.gov.hmrc.cipphonenumberverification.models.journey.JourneyConfig
 
 class JourneyControllerISpec extends BaseISpec:
 
-  def executeRequest(requestBody: JsValue): WSResponse = {
+  def executeRequest(requestBody: JsValue): WSResponse =
     wsClient
       .url(s"$baseUrl/phone-number-verification/journey/init")
       .withHttpHeaders(
         HeaderNames.CONTENT_TYPE -> MimeTypes.JSON,
-        HeaderNames.USER_AGENT -> testUserAgent
+        HeaderNames.USER_AGENT   -> testUserAgent
       )
       .post(Json.stringify(requestBody))
       .futureValue
-  }
 
-  "POST /journey/init" when :
+  "POST /journey/init" when:
 
-    "invalid journey configuration" should :
+    "invalid journey configuration" should:
 
-        "return 400 BAD REQUEST" in :
-          val response = executeRequest(Json.obj("invalid" -> "data"))
+      "return 400 BAD REQUEST" in:
+        val response = executeRequest(Json.obj("invalid" -> "data"))
 
-          response.status shouldBe 400
+        response.status shouldBe 400
 
+    "valid journey configuration with no phone number" should:
 
-    "valid journey configuration with no phone number" should :
+      "return 201 CREATED with the expected enter phone number journey start URL" in:
 
-        "return 201 CREATED with the expected enter phone number journey start URL" in :
+        val response = executeRequest(Json.toJson(testJourneyConfigWithNoPhoneNumber))
 
-          val response = executeRequest(Json.toJson(testJourneyConfigWithNoPhoneNumber))
+        response.status shouldBe 201
 
-          response.status shouldBe 201
+        val initJourneyResponse = Json.parse(response.body).as[InitJourneyResponse]
+        initJourneyResponse.journeyId should fullyMatch regex "[a-f0-9\\-]+"
+        initJourneyResponse.startUrl  should fullyMatch regex
+          "/phone-number-verification/journey/[a-f0-9\\-]+/enter-phone-number"
 
-          val locationHeader = response.header(HeaderNames.LOCATION)
-          locationHeader shouldBe defined
-          locationHeader.get should fullyMatch regex
-            "/phone-number-verification/journey/[a-f0-9\\-]+/enter-phone-number"
+    "valid journey configuration with phone number" should:
 
-    "valid journey configuration with phone number" should :
+      "return 201 CREATED with the expected enter pass code journey start URL" in:
 
-        "return 201 CREATED with the expected enter pass code journey start URL" in :
+        val response = executeRequest(Json.toJson(testJourneyConfigWithPhoneNumber))
 
-          val response = executeRequest(Json.toJson(testJourneyConfigWithPhoneNumber))
+        response.status shouldBe 201
 
-          response.status shouldBe 201
-
-          val locationHeader = response.header(HeaderNames.LOCATION)
-          locationHeader shouldBe defined
-          locationHeader.get should fullyMatch regex
-            "/phone-number-verification/journey/[a-f0-9\\-]+/enter-pass-code"
+        val initJourneyResponse = Json.parse(response.body).as[InitJourneyResponse]
+        initJourneyResponse.journeyId should fullyMatch regex "[a-f0-9\\-]+"
+        initJourneyResponse.startUrl  should fullyMatch regex
+          "/phone-number-verification/journey/[a-f0-9\\-]+/enter-pass-code"

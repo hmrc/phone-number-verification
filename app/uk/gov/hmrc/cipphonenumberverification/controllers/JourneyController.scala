@@ -16,23 +16,22 @@
 
 package uk.gov.hmrc.cipphonenumberverification.controllers
 
-import play.api.http.HeaderNames
 import play.api.libs.json.Json
 import play.api.mvc.{Action, AnyContent, ControllerComponents}
 import uk.gov.hmrc.cipphonenumberverification.controllers.actions.{AllowListAction, AllowListRequest, JourneyAction}
-import uk.gov.hmrc.cipphonenumberverification.models.journey.JourneyConfig
+import uk.gov.hmrc.cipphonenumberverification.models.journey.{InitJourneyResponse, JourneyConfig}
 import uk.gov.hmrc.cipphonenumberverification.services.JourneyService
 
 import javax.inject.Inject
 import scala.concurrent.ExecutionContext
 
-class JourneyController @Inject()(
-                                   cc: ControllerComponents,
-                                   allowListAction: AllowListAction,
-                                   journeyService: JourneyService,
-                                   withJourney: JourneyAction
-                                 )(implicit ec: ExecutionContext)
-  extends PhoneNumberVerificationBaseController(cc):
+class JourneyController @Inject() (
+  cc: ControllerComponents,
+  allowListAction: AllowListAction,
+  journeyService: JourneyService,
+  withJourney: JourneyAction
+)(implicit ec: ExecutionContext
+) extends PhoneNumberVerificationBaseController(cc):
 
   private val authAction = allowListAction()
 
@@ -41,17 +40,16 @@ class JourneyController @Inject()(
       logger.info(s"Initializing journey for ${allowListRequest.userAgent} with config: ${Json.toJson(allowListRequest.body)}")
 
       journeyService.initJourney(allowListRequest.userAgent, allowListRequest.body)
-        .map { redirectUrl =>
-          Created.withHeaders(HeaderNames.LOCATION -> redirectUrl)
+        .map { (initJourneyResponse: InitJourneyResponse) =>
+          Created(Json.toJson(initJourneyResponse))
         }.recover {
           case ex: Exception =>
             logger.error("Failed to initialize journey", ex)
             InternalServerError
-      }
+        }
   }
 
   def journeyDetails(journeyId: String): Action[AnyContent] = (authAction andThen withJourney(journeyId)) {
     implicit request =>
       Ok(Json.toJson(request.journeyMongoDocument))
   }
-
