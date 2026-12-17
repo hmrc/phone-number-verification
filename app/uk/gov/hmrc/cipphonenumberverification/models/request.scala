@@ -16,12 +16,12 @@
 
 package uk.gov.hmrc.cipphonenumberverification.models
 
-import play.api.libs.functional.syntax._
+import play.api.libs.functional.syntax.*
+import play.api.libs.json.*
 import play.api.libs.json.Reads.{maxLength, minLength}
-import play.api.libs.json._
 
 object request {
-  case class PhoneNumber(phoneNumber: String)
+  case class PhoneNumber(phoneNumber: String, isWelsh: Boolean = false)
 
   object PhoneNumber {
 
@@ -29,13 +29,13 @@ object request {
       val MIN_LENGTH = 7
       val MAX_LENGTH = 20
 
-      implicit val phoneNumberReads: Reads[PhoneNumber] =
-        (JsPath \ "phoneNumber")
-          .read[String](
-            minLength[String](MIN_LENGTH)
-              .keepAnd(maxLength[String](MAX_LENGTH))
-          )
-          .map(PhoneNumber.apply)
+      implicit val phoneNumberReads: Reads[PhoneNumber] = (
+        (JsPath \ "phoneNumber").read[String](
+          minLength[String](MIN_LENGTH)
+            .keepAnd(maxLength[String](MAX_LENGTH))
+        ) and
+          (JsPath \ "isWelsh").readNullable[Boolean].map(_.getOrElse(false))
+      )(PhoneNumber.apply _)
       implicit val phoneNumberWrites: Writes[PhoneNumber] = Json.writes[PhoneNumber]
     }
   }

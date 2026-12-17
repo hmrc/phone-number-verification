@@ -17,7 +17,8 @@
 package uk.gov.hmrc.cipphonenumberverification.models
 
 import com.google.i18n.phonenumbers.PhoneNumberUtil.PhoneNumberType
-import play.api.libs.json.{Format, Json}
+import play.api.libs.functional.syntax.*
+import play.api.libs.json.{Format, JsPath, Json}
 
 object internal {
 
@@ -34,12 +35,17 @@ object internal {
     }
   }
 
-  case class PhoneNumberVerificationCodeData(phoneNumber: String, verificationCode: String)
+  case class PhoneNumberVerificationCodeData(phoneNumber: String, verificationCode: String, isWelsh: Boolean = false)
 
   object PhoneNumberVerificationCodeData {
 
     object Implicits {
-      implicit val phoneNumberVerificationCodeDataFormat: Format[PhoneNumberVerificationCodeData] = Json.format[PhoneNumberVerificationCodeData]
+
+      implicit val phoneNumberVerificationCodeDataFormat: Format[PhoneNumberVerificationCodeData] = (
+        (JsPath \ "phoneNumber").format[String] and
+          (JsPath \ "verificationCode").format[String] and
+          (JsPath \ "isWelsh").formatNullable[Boolean].inmap(_.getOrElse(false), Some(_))
+      )(PhoneNumberVerificationCodeData.apply, data => (data.phoneNumber, data.verificationCode, data.isWelsh))
     }
   }
 

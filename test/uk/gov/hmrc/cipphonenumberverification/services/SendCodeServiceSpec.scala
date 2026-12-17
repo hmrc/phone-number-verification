@@ -105,6 +105,41 @@ class SendCodeServiceSpec extends AnyWordSpec with Matchers with MockitoSugar {
       verify(userNotificationsConnectorMock, atLeastOnce()).sendVerificationCode(meq(phoneNumberVerificationCodeDataFromDb))(any[HeaderCarrier])
     }
 
+    "persist and send code with Welsh flag when requested" in new SetUp {
+      val enteredPhoneNumber: PhoneNumber                                          = PhoneNumber("test", isWelsh = true)
+      val normalisedPhoneNumberAndVerificationCode: PhoneNumberAndVerificationCode = PhoneNumberAndVerificationCode("normalised-phone-number", verificationCode)
+      when(
+        validateServiceMock
+          .validate(enteredPhoneNumber.phoneNumber)
+      )
+        .thenReturn(Right(ValidatedPhoneNumber(normalisedPhoneNumberAndVerificationCode.phoneNumber, PhoneNumberType.MOBILE)))
+      val phoneNumberVerificationCodeDataFromDb: PhoneNumberVerificationCodeData =
+        PhoneNumberVerificationCodeData(normalisedPhoneNumberAndVerificationCode.phoneNumber,
+                                        normalisedPhoneNumberAndVerificationCode.verificationCode,
+                                        isWelsh = true
+        )
+      when(
+        verificationServiceMock
+          .persistVerificationCode(any[PhoneNumberVerificationCodeData])
+      )
+        .thenReturn(Future.successful(phoneNumberVerificationCodeDataFromDb))
+      when(
+        userNotificationsConnectorMock
+          .sendVerificationCode(phoneNumberVerificationCodeDataFromDb)
+      )
+        .thenReturn(
+          Future.successful(
+            Right(HttpResponse(OK, Json.toJson("""{"deliveryStatus" : "SUCCESSFUL"}"""), Map(HeaderNames.CONTENT_TYPE -> Seq(MimeTypes.JSON))))
+          )
+        )
+
+      val result: Future[Result] = verifyService.sendCode(enteredPhoneNumber)
+
+      status(result) shouldBe OK
+      verify(verificationServiceMock, atLeastOnce()).persistVerificationCode(meq(phoneNumberVerificationCodeDataFromDb))
+      verify(userNotificationsConnectorMock, atLeastOnce()).sendVerificationCode(meq(phoneNumberVerificationCodeDataFromDb))(any[HeaderCarrier])
+    }
+
     "return error response if telephone number is invalid" in new SetUp {
       import uk.gov.hmrc.cipphonenumberverification.models.response.VerificationStatus._
 
