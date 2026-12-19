@@ -19,7 +19,8 @@ package uk.gov.hmrc.cipphonenumberverification.models.journey
 import play.api.libs.json.{Format, Json, OWrites, Reads}
 
 case class LanguageLabels(
-  pageTitle: Option[String] = None
+  pageTitle: Option[String] = None,
+  serviceName: Option[String] = None
 )
 
 object LanguageLabels {
