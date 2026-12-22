@@ -1,1 +1,1 @@
-sms.verification.message=Eich cod cadarnhau CThEF yw {0}. Bydd eich cod yn dod i ben mewn 15 munud.\\nUnwaith yn unig y gall y cod gael ei ddefnyddio.\\nOs nad oeddech yn ceisio cadarnhau eich rhif ffôn symudol, mae angen i chi roi gwybod i CThEF.
+sms.verification.message=Eich cod cadarnhau CThEF yw {0}. Bydd eich cod yn dod i ben mewn 15 munud.\\n\\nUnwaith yn unig y gall y cod gael ei ddefnyddio.\\n\\nOs nad oeddech yn ceisio cadarnhau eich rhif ffôn symudol, mae angen i chi roi gwybod i CThEF.
