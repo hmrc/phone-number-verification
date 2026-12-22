@@ -25,6 +25,7 @@ case class JourneyOptions(
   completionUrl: String,
   displayHmrcBanner: Option[Boolean] = Some(true),
   displayPhaseBanner: Option[String] = None,
+  displayPhaseBannerUrl: Option[String] = None,
   isWelshEnabled: Option[Boolean] = Some(true),
   isBackLinkEnabled: Option[Boolean] = Some(true)
 )
